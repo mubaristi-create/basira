@@ -73,3 +73,20 @@ jobs:
           path: ${{ runner.temp }}/SHAMS-IPA/*.ipa
           if-no-files-found: error
           retention-days: 7
+      - name: Upload signed SHAMS build to App Store Connect
+        env:
+          ASC_UPLOAD_KEY: ${{ secrets.SHAMS_ASC_UPLOAD_KEY }}
+          ASC_KEY_ID: 8GS38HSZ4J
+          ASC_ISSUER_ID: 0f0c7d82-cd44-4fe6-8df2-4836ee47b36e
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$ASC_UPLOAD_KEY"
+          key_dir="$HOME/.appstoreconnect/private_keys"
+          install -d -m 700 "$key_dir"
+          key_path="$key_dir/AuthKey_$ASC_KEY_ID.p8"
+          trap 'rm -f "$key_path"' EXIT
+          umask 077
+          printf '%s\n' "$ASC_UPLOAD_KEY" > "$key_path"
+          xcrun altool --upload-app --type ios --file "$RUNNER_TEMP/SHAMS-IPA/SHAMS.ipa" \
+            --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" --output-format json
