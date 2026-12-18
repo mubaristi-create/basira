@@ -1,0 +1,83 @@
+import SwiftUI
+import WebKit
+import UserNotifications
+
+@main struct SHAMSApp: App {
+    var body: some Scene { WindowGroup { ShamsWebView().ignoresSafeArea(.container, edges: .bottom) } }
+}
+struct ShamsWebView: UIViewRepresentable {
+    func makeCoordinator() -> Coordinator { Coordinator() }
+    func makeUIView(context: Context) -> WKWebView {
+        let configuration = WKWebViewConfiguration()
+        configuration.userContentController.add(context.coordinator.store, name: "shamsStore")
+        configuration.userContentController.add(context.coordinator.adhan, name: "shamsAdhan")
+        let web = WKWebView(frame: .zero, configuration: configuration)
+        web.navigationDelegate = context.coordinator
+        web.isOpaque = false
+        web.backgroundColor = .black
+        web.scrollView.contentInsetAdjustmentBehavior = .never
+        context.coordinator.store.web = web
+        if let file = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "www") { web.loadFileURL(file, allowingReadAccessTo: file.deletingLastPathComponent()) }
+        return web
+    }
+    func updateUIView(_ view: WKWebView, context: Context) {}
+    static func dismantleUIView(_ view: WKWebView, coordinator: Coordinator) {
+        view.configuration.userContentController.removeScriptMessageHandler(forName: "shamsStore")
+        view.configuration.userContentController.removeScriptMessageHandler(forName: "shamsAdhan")
+    }
+    @MainActor final class Coordinator: NSObject, WKNavigationDelegate {
+        let store = StoreCoordinator()
+        let adhan = AdhanNotifications()
+        func webView(_ view: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+            guard let url = action.request.url else { decisionHandler(.cancel); return }
+            if url.isFileURL { decisionHandler(.allow); return }
+            if action.targetFrame?.isMainFrame != false { if ["https", "mailto"].contains(url.scheme ?? "") { UIApplication.shared.open(url) }; decisionHandler(.cancel) } else { decisionHandler(.allow) }
+        }
+    }
+}
+
+@MainActor final class AdhanNotifications: NSObject, WKScriptMessageHandler {
+    private let center = UNUserNotificationCenter.current()
+    private var task: Task<Void, Never>?
+    private var revision = 0
+    private let prefix = "shams.adhan."
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.name == "shamsAdhan", message.frameInfo.isMainFrame,
+              message.frameInfo.request.url?.isFileURL == true,
+              let body = message.body as? [String: Any],
+              let action = body["action"] as? String else { return }
+        if action == "permission" {
+            Task {
+                _ = try? await center.requestAuthorization(options: [.alert, .sound])
+                (message.webView)?.evaluateJavaScript("window.syncIOSAdhan?.()")
+            }
+            return
+        }
+        guard action == "schedule", let events = body["events"] as? [[String: Any]], events.count <= 55 else { return }
+        revision += 1
+        let expected = revision
+        task?.cancel()
+        task = Task {
+            let pending = await center.pendingNotificationRequests()
+            guard expected == revision, !Task.isCancelled else { return }
+            center.removePendingNotificationRequests(withIdentifiers: pending.map(\.identifier).filter { $0.hasPrefix(prefix) })
+            for event in events {
+                guard expected == revision, !Task.isCancelled else { return }
+                guard let id = event["id"] as? String, let title = event["title"] as? String,
+                      let seconds = event["at"] as? Double, seconds.isFinite else { continue }
+                let date = Date(timeIntervalSince1970: seconds / 1000)
+                guard date > Date(), date.timeIntervalSinceNow <= 12 * 86400 else { continue }
+                var calendar = Calendar(identifier: .gregorian)
+                calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+                var components = calendar.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
+                components.timeZone = calendar.timeZone
+                let content = UNMutableNotificationContent()
+                content.title = title
+                content.sound = .default
+                let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+                try? await center.add(UNNotificationRequest(identifier: prefix + id, content: content, trigger: trigger))
+            }
+        }
+    }
+}
