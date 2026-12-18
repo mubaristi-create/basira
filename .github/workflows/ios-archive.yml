@@ -93,4 +93,12 @@ jobs:
           umask 077
           printf '%s\n' "$ASC_UPLOAD_KEY" > "$key_path"
           xcrun altool --upload-app --type ios --file "$RUNNER_TEMP/SHAMS-IPA/SHAMS.ipa" \
-            --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" --output-format json
+            --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" --output-format json > "$RUNNER_TEMP/shams-delivery.json"
+          cat "$RUNNER_TEMP/shams-delivery.json"
+          python3 - "$RUNNER_TEMP/shams-delivery.json" <<'PY'
+          import json, sys
+          with open(sys.argv[1]) as f:
+              result = json.load(f)
+          if result.get('product-errors'):
+              sys.exit('App Store Connect rejected the build. See the delivery response.')
+          PY
