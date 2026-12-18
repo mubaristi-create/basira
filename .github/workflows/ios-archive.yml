@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   archive:
-    runs-on: macos-26
+    runs-on: macos-15-intel
     timeout-minutes: 25
     env:
       APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
@@ -31,6 +31,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          xcode="$(find /Applications -maxdepth 1 -type d -name 'Xcode_26*.app' | sort -V | tail -n 1)"
+          test -n "$xcode"
+          export DEVELOPER_DIR="$xcode/Contents/Developer"
+          echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
           xcodebuild -version
           sh ios/prepare.sh
           temp="$RUNNER_TEMP/shams-signing"
