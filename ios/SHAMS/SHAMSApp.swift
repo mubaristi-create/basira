@@ -50,7 +50,7 @@ struct ShamsWebView: UIViewRepresentable {
         if action == "permission" {
             Task {
                 _ = try? await center.requestAuthorization(options: [.alert, .sound])
-                (message.webView)?.evaluateJavaScript("window.syncIOSAdhan?.()")
+                message.webView?.evaluateJavaScript("window.syncIOSAdhan?.()", completionHandler: nil)
             }
             return
         }
