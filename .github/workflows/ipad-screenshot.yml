@@ -1,0 +1,35 @@
+name: Capture SHAMS iPad screenshot
+on:
+  push:
+    branches: [shams-ipad-screenshot]
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: macos-15-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - name: Capture the app on a 13-inch iPad simulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcode="$(find /Applications -maxdepth 1 -type d -name 'Xcode_26*.app' | sort -V | tail -n 1)"
+          export DEVELOPER_DIR="$xcode/Contents/Developer"
+          sh ios/prepare.sh
+          phone="$(xcrun simctl list devices available -j | python3 -c 'import sys,json; ds=[d for group in json.load(sys.stdin)["devices"].values() for d in group if "iPad Pro 13-inch" in d["name"]]; print(ds[0]["udid"] if ds else "")')"
+          test -n "$phone"
+          xcrun simctl boot "$phone"
+          xcodebuild -project ios/SHAMS.xcodeproj -scheme SHAMS -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/shams-sim" CODE_SIGNING_ALLOWED=NO build
+          xcrun simctl bootstatus "$phone" -b
+          xcrun simctl status_bar "$phone" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 --batteryState unplugged --batteryLevel 100
+          xcrun simctl install "$phone" "$RUNNER_TEMP/shams-sim/Build/Products/Debug-iphonesimulator/SHAMS.app"
+          xcrun simctl launch "$phone" com.shams.play -AppleLanguages '(en)'
+          sleep 8
+          xcrun simctl io "$phone" screenshot "$RUNNER_TEMP/SHAMS-iPad.png"
+          sips -g pixelWidth -g pixelHeight "$RUNNER_TEMP/SHAMS-iPad.png"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: SHAMS-iPad
+          path: ${{ runner.temp }}/SHAMS-iPad.png
+          if-no-files-found: error
