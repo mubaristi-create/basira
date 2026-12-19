@@ -37,6 +37,8 @@ jobs:
           echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
           xcodebuild -version
           sh ios/prepare.sh
+          test -s ios/SHAMS/www/audio/adhan.mp3
+          test ! -e ios/SHAMS/www/audio/adhan-user.webm
           temp="$RUNNER_TEMP/shams-signing"
           mkdir -m 700 "$temp"
           keychain="$temp/build.keychain-db"
