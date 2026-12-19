@@ -20,7 +20,7 @@ jobs:
           phone="$(xcrun simctl list devices available -j | python3 -c 'import sys,json; ds=[d for group in json.load(sys.stdin)["devices"].values() for d in group if "iPad Pro 13-inch" in d["name"]]; print(ds[0]["udid"] if ds else "")')"
           test -n "$phone"
           xcrun simctl boot "$phone"
-          xcodebuild -project ios/SHAMS.xcodeproj -scheme SHAMS -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/shams-sim" CODE_SIGNING_ALLOWED=NO build
+          xcodebuild -project ios/SHAMS.xcodeproj -scheme SHAMS -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/shams-sim" ONLY_ACTIVE_ARCH=YES ARCHS=x86_64 SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG CODE_SIGNING_ALLOWED=NO build
           xcrun simctl bootstatus "$phone" -b
           xcrun simctl status_bar "$phone" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 --batteryState discharging --batteryLevel 100 || true
           xcrun simctl install "$phone" "$RUNNER_TEMP/shams-sim/Build/Products/Debug-iphonesimulator/SHAMS.app"
