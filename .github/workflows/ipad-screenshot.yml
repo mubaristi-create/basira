@@ -25,11 +25,15 @@ jobs:
           xcrun simctl status_bar "$phone" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 --batteryState discharging --batteryLevel 100 || true
           xcrun simctl install "$phone" "$RUNNER_TEMP/shams-sim/Build/Products/Debug-iphonesimulator/SHAMS.app"
           xcrun simctl launch "$phone" com.shams.play -AppleLanguages '(en)'
-          sleep 8
+          sleep 35
           xcrun simctl io "$phone" screenshot "$RUNNER_TEMP/SHAMS-iPad.png"
           sips -g pixelWidth -g pixelHeight "$RUNNER_TEMP/SHAMS-iPad.png"
+          xcrun simctl terminate "$phone" com.shams.play
+          xcrun simctl launch "$phone" com.shams.play --shams-premium-preview -AppleLanguages '(en)'
+          sleep 15
+          xcrun simctl io "$phone" screenshot "$RUNNER_TEMP/SHAMS-Premium.png"
       - uses: actions/upload-artifact@v7
         with:
           name: SHAMS-iPad
-          path: ${{ runner.temp }}/SHAMS-iPad.png
+          path: ${{ runner.temp }}/SHAMS-*.png
           if-no-files-found: error

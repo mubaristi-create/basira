@@ -11,6 +11,11 @@ struct ShamsWebView: UIViewRepresentable {
         let configuration = WKWebViewConfiguration()
         configuration.userContentController.add(context.coordinator.store, name: "shamsStore")
         configuration.userContentController.add(context.coordinator.adhan, name: "shamsAdhan")
+        #if DEBUG && targetEnvironment(simulator)
+        let route = ProcessInfo.processInfo.arguments.contains("--shams-premium-preview") ? "pro" : "home"
+        let preview = "localStorage.setItem('basira-onboarding','{\"complete\":true}');localStorage.setItem('nur-started','true');localStorage.setItem('basira-language','\"en\"');location.hash='" + route + "';"
+        configuration.userContentController.addUserScript(WKUserScript(source: preview, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        #endif
         let web = WKWebView(frame: .zero, configuration: configuration)
         web.navigationDelegate = context.coordinator
         web.isOpaque = false
