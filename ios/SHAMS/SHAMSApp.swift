@@ -3,10 +3,31 @@ import WebKit
 import UserNotifications
 
 @main struct SHAMSApp: App {
-    var body: some Scene { WindowGroup { ShamsWebView().ignoresSafeArea(.container, edges: .bottom) } }
+    var body: some Scene { WindowGroup { ShamsRoot() } }
+}
+struct ShamsRoot: View {
+    @StateObject private var ads = ShamsAds()
+    var body: some View {
+        GeometryReader { geometry in
+            VStack(spacing: 0) {
+                ShamsWebView(ads: ads)
+                if ads.privacyOptionsRequired {
+                    Button("Ad privacy options") { ads.showPrivacyOptions() }
+                        .font(.footnote)
+                }
+                if ads.height > 0, let banner = ads.banner {
+                    ShamsBannerSlot(banner: banner).frame(height: ads.height)
+                }
+            }
+            .background(ShamsAdPresenter(ads: ads))
+            .onAppear { ads.resize(to: geometry.size.width) }
+            .onChange(of: geometry.size.width) { ads.resize(to: $0) }
+        }
+    }
 }
 struct ShamsWebView: UIViewRepresentable {
-    func makeCoordinator() -> Coordinator { Coordinator() }
+    let ads: ShamsAds
+    func makeCoordinator() -> Coordinator { Coordinator(ads: ads) }
     func makeUIView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
         let freeEdition = WKUserScript(
@@ -16,6 +37,7 @@ struct ShamsWebView: UIViewRepresentable {
         )
         configuration.userContentController.addUserScript(freeEdition)
         configuration.userContentController.add(context.coordinator.adhan, name: "shamsAdhan")
+        configuration.userContentController.add(context.coordinator, name: "shamsAds")
         #if DEBUG && targetEnvironment(simulator)
         if ProcessInfo.processInfo.arguments.contains("--shams-store-screenshot") {
             let preview = "localStorage.setItem('basira-onboarding','{\"complete\":true}');localStorage.setItem('nur-started','true');localStorage.setItem('basira-language','\"en\"');"
@@ -36,8 +58,17 @@ struct ShamsWebView: UIViewRepresentable {
     func updateUIView(_ view: WKWebView, context: Context) {}
     static func dismantleUIView(_ view: WKWebView, coordinator: Coordinator) {
         view.configuration.userContentController.removeScriptMessageHandler(forName: "shamsAdhan")
+        view.configuration.userContentController.removeScriptMessageHandler(forName: "shamsAds")
     }
-    @MainActor final class Coordinator: NSObject, WKNavigationDelegate {
+    @MainActor final class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
+        let ads: ShamsAds
+        init(ads: ShamsAds) { self.ads = ads }
+        func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+            guard message.name == "shamsAds", message.frameInfo.isMainFrame,
+                  message.frameInfo.request.url?.isFileURL == true,
+                  let route = message.body as? String else { return }
+            ads.update(route: route)
+        }
         let adhan = AdhanNotifications()
         func webView(_ view: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
             guard let url = action.request.url else { decisionHandler(.cancel); return }

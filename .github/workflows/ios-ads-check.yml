@@ -1,0 +1,20 @@
+name: Check SHAMS iOS ads integration
+on:
+  push:
+    branches: [shams-ios-admob]
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: macos-15-intel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - name: Compile the simulator app with Google SDKs
+        run: |
+          set -euo pipefail
+          xcode="$(find /Applications -maxdepth 1 -type d -name 'Xcode_26*.app' | sort -V | tail -n 1)"
+          test -n "$xcode"
+          export DEVELOPER_DIR="$xcode/Contents/Developer"
+          sh ios/prepare.sh
+          xcodebuild -project ios/SHAMS.xcodeproj -scheme SHAMS -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
