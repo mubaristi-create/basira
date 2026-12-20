@@ -16,7 +16,16 @@ struct ShamsWebView: UIViewRepresentable {
         )
         configuration.userContentController.addUserScript(freeEdition)
         configuration.userContentController.add(context.coordinator.adhan, name: "shamsAdhan")
+        #if DEBUG && targetEnvironment(simulator)
+        if ProcessInfo.processInfo.arguments.contains("--shams-store-screenshot") {
+            let preview = "localStorage.setItem('basira-onboarding','{\"complete\":true}');localStorage.setItem('nur-started','true');localStorage.setItem('basira-language','\"en\"');"
+            configuration.userContentController.addUserScript(WKUserScript(
+                source: preview, injectionTime: .atDocumentStart, forMainFrameOnly: true
+            ))
+        }
+        #endif
         let web = WKWebView(frame: .zero, configuration: configuration)
+        web.customUserAgent = "SHAMS-iOS/1.9.1 (+https://mubaristi-create.github.io/basira/)"
         web.navigationDelegate = context.coordinator
         web.isOpaque = false
         web.backgroundColor = .black
