@@ -9,24 +9,26 @@ struct ShamsWebView: UIViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator() }
     func makeUIView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
-        configuration.userContentController.add(context.coordinator.store, name: "shamsStore")
+        let freeEdition = WKUserScript(
+            source: "Object.defineProperty(window, 'SHAMS_IOS_FREE', { value: true });",
+            injectionTime: .atDocumentStart,
+            forMainFrameOnly: true
+        )
+        configuration.userContentController.addUserScript(freeEdition)
         configuration.userContentController.add(context.coordinator.adhan, name: "shamsAdhan")
         let web = WKWebView(frame: .zero, configuration: configuration)
         web.navigationDelegate = context.coordinator
         web.isOpaque = false
         web.backgroundColor = .black
         web.scrollView.contentInsetAdjustmentBehavior = .never
-        context.coordinator.store.web = web
         if let file = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "www") { web.loadFileURL(file, allowingReadAccessTo: file.deletingLastPathComponent()) }
         return web
     }
     func updateUIView(_ view: WKWebView, context: Context) {}
     static func dismantleUIView(_ view: WKWebView, coordinator: Coordinator) {
-        view.configuration.userContentController.removeScriptMessageHandler(forName: "shamsStore")
         view.configuration.userContentController.removeScriptMessageHandler(forName: "shamsAdhan")
     }
     @MainActor final class Coordinator: NSObject, WKNavigationDelegate {
-        let store = StoreCoordinator()
         let adhan = AdhanNotifications()
         func webView(_ view: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
             guard let url = action.request.url else { decisionHandler(.cancel); return }

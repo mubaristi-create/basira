@@ -1,7 +1,7 @@
 name: Build signed SHAMS iOS IPA
 on:
   push:
-    branches: [shams-ios-1.9.1]
+    branches: [shams-ios-1.9.1, shams-ios-free-1.9.1]
   workflow_dispatch:
 permissions:
   contents: read
@@ -75,7 +75,7 @@ jobs:
           test -s "$RUNNER_TEMP/SHAMS-IPA/SHAMS.ipa"
       - uses: actions/upload-artifact@v7
         with:
-          name: SHAMS-1.9.1-iOS
+          name: SHAMS-1.9.1-iOS-${{ github.ref_name }}
           path: ${{ runner.temp }}/SHAMS-IPA/*.ipa
           if-no-files-found: error
           retention-days: 7

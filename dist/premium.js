@@ -50,5 +50,5 @@ setInterval(async()=>{if(route!=='pro'||!premiumState.loaded||premiumState.loadi
 if(typeof window.addEventListener==='function'){window.addEventListener('focus',()=>{if(premiumState.loaded)loadPremium(true)});window.addEventListener('pageshow',()=>{if(premiumState.loaded)loadPremium(true)})}
 
 async function newPremiumRecoveryCode(){try{const r=await premiumAPI('/api/session/recovery-code',{});premiumState.recovery=r.recoveryCode;premiumPaint();const panel=document.querySelector('.premium-recovery');if(panel)panel.open=true}catch{toast(pw('error'))}}
-setTimeout(()=>loadPremium(),0);
+if(!window.SHAMS_IOS_FREE)setTimeout(()=>loadPremium(),0);
 
