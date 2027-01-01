@@ -121,14 +121,43 @@ jobs:
           key_path="$key_dir/AuthKey_$ASC_KEY_ID.p8"
           trap 'rm -f "$key_path"' EXIT
           umask 077
-          printf '%s\n' "$ASC_UPLOAD_KEY" > "$key_path"
+          python3 - "$key_path" <<'PY'
+          import os,sys,re,base64,subprocess
+          raw=os.environ.pop("ASC_UPLOAD_KEY").strip().strip('\ufeff').strip('"').replace('\\n','\n').replace('\\r','')
+          candidates=[raw.encode()]
+          try:
+              candidates.append(base64.b64decode(''.join(raw.split()),validate=True))
+          except ValueError:
+              pass
+          for data in candidates:
+              match=re.search(rb'-----BEGIN (?:EC )?PRIVATE KEY-----(.*?)-----END (?:EC )?PRIVATE KEY-----',data,re.S)
+              if match:
+                  try:
+                      data=base64.b64decode(b''.join(match[1].split()),validate=True)
+                  except ValueError:
+                      continue
+              if not data.startswith(b'\x30'):
+                  continue
+              proc=subprocess.run(['openssl','pkcs8','-topk8','-nocrypt','-inform','DER','-passin','pass:'],input=data,capture_output=True)
+              if proc.returncode==0 and proc.stdout.startswith(b'-----BEGIN PRIVATE KEY-----'):
+                  with open(sys.argv[1],'wb') as file:
+                      file.write(proc.stdout)
+                  break
+          else:
+              sys.exit('::error::The repository secret is not a complete Apple .p8 private key.')
+          PY
+          unset ASC_UPLOAD_KEY
+          delivery_rc=0
           xcrun altool --upload-app --type ios --file "$RUNNER_TEMP/SHAMS-IPA/SHAMS.ipa" \
-            --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" --output-format json > "$RUNNER_TEMP/shams-delivery.json"
+            --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" --output-format json > "$RUNNER_TEMP/shams-delivery.json" || delivery_rc=$?
 
           python3 - "$RUNNER_TEMP/shams-delivery.json" <<'PY'
           import json, sys
           with open(sys.argv[1]) as f:
               result = json.load(f)
           if result.get('product-errors'):
+              for error in result['product-errors']:
+                  print('::error::Apple upload error code',error.get('code'))
               sys.exit('App Store Connect rejected the build. See the delivery response.')
           PY
+          exit "$delivery_rc"
