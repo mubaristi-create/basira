@@ -10,6 +10,9 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 25
     env:
+      SHAMS_IOS_ADMOB_BANNER_ID: ${{ vars.SHAMS_IOS_ADMOB_BANNER_ID }}
+      SHAMS_IOS_ADMOB_APP_ID: ${{ vars.SHAMS_IOS_ADMOB_APP_ID }}
+      SHAMS_IOS_ADS_APPROVED: ${{ vars.SHAMS_IOS_ADS_APPROVED }}
       APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
       APPLE_BUNDLE_ID: ${{ vars.APPLE_BUNDLE_ID }}
       CERTIFICATE: ${{ secrets.IOS_DISTRIBUTION_P12_B64 }}
@@ -17,6 +20,10 @@ jobs:
       PROFILE: ${{ secrets.IOS_APPSTORE_PROFILE_B64 }}
     steps:
       - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm test
       - name: Check signing configuration
         shell: bash
         run: |
@@ -38,6 +45,15 @@ jobs:
           xcodebuild -version
           sdk="$(xcrun --sdk iphoneos --show-sdk-version)"
           if [ "${sdk%%.*}" -lt 27 ]; then echo "::error::iOS 27 SDK or later required"; exit 1; fi
+          if [ "$SHAMS_IOS_ADS_APPROVED" = "YES" ]; then
+            app_id="$SHAMS_IOS_ADMOB_APP_ID"
+            unit_id="$SHAMS_IOS_ADMOB_BANNER_ID"
+            [[ "$app_id" =~ ^ca-app-pub-[0-9]{16}~[0-9]{10}$ ]]
+            [[ "$unit_id" =~ ^ca-app-pub-[0-9]{16}/[0-9]{10}$ ]]
+            test "${app_id%%~*}" = "${unit_id%%/*}"
+            test "${app_id%%~*}" != ca-app-pub-3940256099942544
+            printf '\nSHAMS_ADS_ENABLED = YES\nSHAMS_ADMOB_APP_ID = %s\nSHAMS_ADMOB_BANNER_ID = %s\n' "$app_id" "$unit_id" >> ios/StoreConfig.xcconfig
+          fi
           sh ios/prepare.sh
           test -s ios/SHAMS/www/audio/adhan.mp3
           test ! -e ios/SHAMS/www/audio/adhan-user.webm

@@ -88,6 +88,9 @@ struct ShamsWebView: UIViewRepresentable {
                 manager.startUpdatingLocation()
             }
         }
+        func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+            // Core Location uses the fix to correct magnetic declination. Do not store coordinates.
+        }
         func locationManager(_ manager: CLLocationManager, didUpdateHeading h: CLHeading) {
             guard let view = compassView, view.url?.isFileURL == true else { stopHeading(); return }
             orient()
@@ -147,7 +150,11 @@ struct ShamsWebView: UIViewRepresentable {
               let action = body["action"] as? String else { return }
         if action == "permission" {
             Task {
-                _ = try? await center.requestAuthorization(options: [.alert, .sound])
+                let permitted = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
+                if !permitted, let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+                    await UIApplication.shared.open(url)
+                    return
+                }
                 message.webView?.evaluateJavaScript("window.syncIOSAdhan?.()", completionHandler: nil)
             }
             return
