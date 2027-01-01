@@ -13,7 +13,7 @@ test('Mosque chooser safely offers exactly Waze, Google and Apple destinations',
 test('Public suggestions escape user text and never display hidden posts',()=>{const f=fixture();f.code("communityLoaded=true;communityData=[{id:'x',author:'<b>name</b>',title:'<script>bad</script>',body:'<img onerror=bad>',status:'planned',reply:'<svg>bad</svg>',created_at:'2026-11-04',hidden:false},{id:'y',hidden:true,author:'hidden',title:'secret',body:'hidden',status:'new',created_at:'2026-11-04'}]");const h=f.code('communityPage()');assert(!h.includes('<script>bad'));assert(h.includes('&lt;script&gt;'));assert(!h.includes('secret'));assert(h.includes('Planda var'))});
 test('Leaderboard has no fabricated scores and new carousel page is reachable',()=>{const f=fixture();f.code("leaderData={rows:[],me:null};setHomeSlide(3)");assert.equal(f.code('homeSlide'),3);assert(f.code('leaderboardPage()').includes('Hələ xal toplanmayıb'));assert(!f.code('leaderboardPage()').includes('490'));assert.equal(f.code('homeGroups.length'),4)});
 test('Ranked quiz uses server question IDs and sends answers, never client point totals',async()=>{const f=fixture();f.code("cloudState.session={user:{id:'test-user'}};cloudRequest=async(path,body)=>{globalThis.lastRankRequest={path,body};return {id:'server-round',questions:approvedQuestions().slice(0,10).map(q=>q.id)}}");await f.code('startQuiz()');assert.equal(f.code('quizStore().session.rankedId'),'server-round');assert.equal(f.c.lastRankRequest.path,'/rest/v1/rpc/shams_quiz_start_v2');f.code("let s=quizStore();s.session.finished=true;s.session.answers=s.session.questions.map(q=>({id:q.id,selected:1,correct:true}));s.rounds.push({...s.session,date:'2026-11-04',correct:10,total:10});safeWrite('shams-quiz',s);cloudRequest=async(path,body)=>{globalThis.lastRankRequest={path,body};return {awarded:20}};");await f.code('submitRankedScore()');assert.deepEqual(JSON.parse(JSON.stringify(f.c.lastRankRequest.body)),{p_round:'server-round',p_answers:Array(10).fill(1)});assert.equal(f.code('quizStore().rounds.at(-1).awarded'),20)});
-function fixture(){const {freeIOS=false}=arguments[0]||{};const storage=new Map([['basira-onboarding',JSON.stringify({complete:true})],['basira-language','"az"']]),nodes={};const node=()=>({innerHTML:'',textContent:'',style:{},classList:{add(){},remove(){},toggle(){}},setAttribute(){},getAttribute(){return null},dataset:{},remove(){},focus(){},select(){},blur(){},scrollIntoView(){},scrollTo(){},offsetWidth:1});const c={console,Date,JSON,Intl,Math,Number,String,Array,Object,Set,Promise,URLSearchParams,AbortSignal,FormData:class{constructor(form){this.f=form.fields||{}}get(k){return this.f[k]??null}},navigator:{},location:{hash:'#home',protocol:'file:',pathname:'/',search:'',reload(){}},history:{replaceState(){}},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},document:{documentElement:{dataset:{},classList:{toggle(){}}},addEventListener(){},querySelector:s=>nodes[s]??=node(),querySelectorAll:()=>[],createElement:node,body:{appendChild(){}}},window:{SHAMS_IOS_FREE:freeIOS,addEventListener(){},scrollTo(){},matchMedia:()=>({matches:false}),confirm:()=>true},setTimeout(){},clearTimeout(){},setInterval(){},fetch:async()=>{throw Error('offline')}};vm.createContext(c);for(const f of ['guide.js','mobile.js','compact.js','i18n.js','enhancements.js','experience.js','devotion.js','shams.js','cosmic.js','companion.js','quiz-data.js','names-data.js','quiz-engine.js','learning.js','premium.js','social-worship.js','cloud-config.js','cloud.js','cloud-admin.js','updates.js','ui-icons.js','module-access.js','dua-share.js','mosques.js','release16.js','store-copy.js','native-store.js','community.js','release17.js','policy-data.js','release18.js','safe-layout.js','quiz-upgrade.js','auth-upgrade.js','app.js'])vm.runInContext(fs.readFileSync('dist/'+f,'utf8'),c);vm.runInContext("applyModulePolicies({server_time:new Date().toISOString(),lease_seconds:90,modules:['collection','quiz','ramadan'].map(module=>({module,mode:'premium',revision:1}))})",c);return {c,storage,nodes,code:s=>vm.runInContext(s,c)}}
+function fixture(){const {freeIOS=false}=arguments[0]||{};const storage=new Map([['basira-onboarding',JSON.stringify({complete:true})],['basira-language','"az"']]),nodes={};const node=()=>({innerHTML:'',textContent:'',style:{},classList:{add(){},remove(){},toggle(){}},setAttribute(){},getAttribute(){return null},dataset:{},remove(){},focus(){},select(){},blur(){},scrollIntoView(){},scrollTo(){},offsetWidth:1});const c={console,Date,JSON,Intl,Math,Number,String,Array,Object,Set,Promise,URLSearchParams,AbortSignal,FormData:class{constructor(form){this.f=form.fields||{}}get(k){return this.f[k]??null}},navigator:{},location:{hash:'#home',protocol:'file:',pathname:'/',search:'',reload(){}},history:{replaceState(){}},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},document:{documentElement:{dataset:{},classList:{toggle(){}}},addEventListener(){},querySelector:s=>nodes[s]??=node(),querySelectorAll:()=>[],createElement:node,body:{appendChild(){}}},window:{SHAMS_IOS_FREE:freeIOS,addEventListener(){},scrollTo(){},matchMedia:()=>({matches:false}),confirm:()=>true},setTimeout(){},clearTimeout(){},setInterval(){},fetch:async()=>{throw Error('offline')}};vm.createContext(c);for(const f of ['recitation.js','guide.js','mobile.js','compact.js','i18n.js','enhancements.js','experience.js','devotion.js','shams.js','cosmic.js','companion.js','quiz-data.js','names-data.js','quiz-engine.js','learning.js','premium.js','social-worship.js','cloud-config.js','cloud.js','cloud-admin.js','updates.js','ui-icons.js','module-access.js','dua-share.js','mosques.js','release16.js','store-copy.js','native-store.js','community.js','release17.js','policy-data.js','release18.js','safe-layout.js','quiz-upgrade.js','auth-upgrade.js','app.js'])vm.runInContext(fs.readFileSync('dist/'+f,'utf8'),c);vm.runInContext("applyModulePolicies({server_time:new Date().toISOString(),lease_seconds:90,modules:['collection','quiz','ramadan'].map(module=>({module,mode:'premium',revision:1}))})",c);return {c,storage,nodes,code:s=>vm.runInContext(s,c)}}
 test('New routes preserve five languages; Eid and Ramadan guides stay separate for both schools',()=>{const f=fixture();for(const l of ['az','tr','ru','en','ar']){f.code(`setLanguage('${l}')`);for(const r of ['prayers','special','share','account','cloudadmin']){f.c.location.hash='#'+r;f.code('render()');assert(f.nodes['#app'].innerHTML.length>100);assert(!f.nodes['#app'].innerHTML.includes('undefined'))}for(const school of ['hanafi','jafari'])for(const type of ['eid','night']){const html=f.code(`specialSchool='${school}';specialType='${type}';specialPrayersPage()`);assert(html.includes(school==='jafari'?'sistani.org':'diyanet'));assert(html.includes('special-steps'));assert(!html.includes('audio id="azanAudio"'))}}});
 test('Licensed adhan is bundled for on-demand playback with credit',()=>{
   const audio=fs.readFileSync('dist/audio/adhan.mp3');
@@ -63,3 +63,49 @@ test('An older network response cannot undo a newer module revision',()=>{const 
 
 test('Store entitlement is leased from server time and invalidated immediately on account change',async()=>{const f=fixture();let lease=0;f.c.setTimeout=(fn,ms)=>{lease=ms;return 1};f.code("cloudState.session={user:{id:'account-one'}};premiumState.premium=false");f.c.cloudRequest=async()=>({premium:true,expires_at:'2030-01-01T00:10:00Z',server_time:'2030-01-01T00:00:00Z'});await f.code('nativeStoreStatus()');assert.equal(f.code('premiumState.premium'),true);assert.equal(lease,90000);f.code("cloudStoreSession({access_token:'test-only',user:{id:'account-two'}})");assert.equal(f.code('premiumState.premium'),false);f.c.cloudRequest=async()=>({premium:false,expires_at:null,server_time:new Date().toISOString()});await f.code('nativeStoreStatus()');assert.equal(f.code('premiumState.premium'),false)});
 test('An in-flight entitlement cannot leak to another signed-in account',async()=>{const f=fixture();let resolve;f.code("cloudState.session={user:{id:'account-one'}};premiumState.premium=false");f.c.cloudRequest=()=>new Promise(r=>{resolve=r});const pending=f.code('nativeStoreStatus()');f.code("cloudStoreSession({access_token:'test-only',user:{id:'account-two'}})");resolve({premium:true,expires_at:'2030-01-01T00:10:00Z',server_time:'2030-01-01T00:00:00Z'});await pending;assert.equal(f.code('premiumState.premium'),false)});
+
+test('Mobile Quran catalog covers all surahs and reader works when text is offline',async()=>{
+ const f=fixture({freeIOS:true});
+ for(let id=1;id<=114;id++){
+  const html=f.code('recitation('+id+')');
+  assert(html.includes('Chapter_'+id+',')||html.includes('Chapter_'+id+'.'));
+  assert(html.includes('https://upload.wikimedia.org/')&&html.includes('CC0')&&!html.includes('autoplay'));
+ }
+ f.c.location.hash='#read/1';
+ await f.code('route="read";reader(1)');
+ assert(f.nodes['#app'].innerHTML.includes('id="tilawa"'));
+ assert.equal(f.code('recitation(115)'),'');
+});
+test('Jafari and Hanafi changes update both the display and the Android calendar',()=>{
+ const f=fixture({freeIOS:true});let current;
+ f.c.window.ShamsAndroid={configureAdhan:v=>current=JSON.parse(v)};
+ f.code("setGuide('school','jafari')");
+ assert.deepEqual([current.method,current.school],[0,0]);
+ assert.equal(f.code("prayerParams(place()).get('method')"),'0');
+ f.code("setGuide('school','hanafi')");
+ assert.deepEqual([current.method,current.school],[13,1]);
+ f.code("setCalculation('method','7')");
+ assert.deepEqual([current.method,current.school],[7,0]);
+ assert.equal(f.code("guideState().school"),'jafari');
+});
+test('Core Location starts from a tap and stops when leaving Qibla', async()=>{
+ const f=fixture({freeIOS:true}),commands=[];
+ f.c.window.webkit={messageHandlers:{shamsCompass:{postMessage:v=>commands.push(v)}}};
+ f.c.window.removeEventListener=()=>{};
+ await f.code('startCompassV14()');
+ f.code('bearing=qiblaBearing(40.4093,49.8671);setCompassHeading(90,3)');
+ assert(Math.abs(f.code('bearing')-207)<3);
+ assert(f.nodes['#needle'].style.transform.startsWith('rotate('));
+ f.code('stopCompass()');
+ assert.deepEqual(commands.slice(-2),['start','stop']);
+});
+test('iOS offline restart retains alarms and disabling clears them',async()=>{
+ const f=fixture({freeIOS:true}),messages=[];
+ f.c.window.webkit={messageHandlers:{shamsAdhan:{postMessage:v=>messages.push(v)}}};
+ await f.code("settings[0]=true;save('shams-azan-enabled',true);syncIOSAdhan()");
+ messages.length=0;
+ await f.code('iosAdhanSelection=undefined;syncIOSAdhan()');
+ assert.equal(messages.length,0);
+ await f.code("save('shams-azan-enabled',false);syncIOSAdhan()");
+ assert.equal(messages[0].events.length,0);
+});

@@ -8,15 +8,16 @@ function paintNativeAdhan(){const box=document.querySelector('#nativeAdhanStatus
 function nativeAdhanPermissions(){window.ShamsAndroid?.requestAdhanPermissions()}
 function nativeAdhanTest(){const ok=window.ShamsAndroid?.testAdhan();toast(ok?v16('test'):v16('required'))}
 let iosAdhanRequest=0;
-let iosAdhanSelection='';
+let iosAdhanSelection;
 async function syncIOSAdhan(){
  const bridge=window.webkit?.messageHandlers?.shamsAdhan;
  if(!bridge)return;
+ iosAdhanSelection??=read('shams-ios-schedule-key','');
  const seq=++iosAdhanRequest,p=place(),params=prayerParams(p),zone=p.timezone;
  const flags=names.map((_,i)=>!!settings[i]),enabled=read('shams-azan-enabled',false);
  const selection=JSON.stringify([params.toString(),flags,enabled,lang()]);
- if(!enabled||!zone||!flags.some(Boolean)){bridge.postMessage({action:'schedule',events:[]});iosAdhanSelection=selection;return}
- if(selection!==iosAdhanSelection){bridge.postMessage({action:'schedule',events:[]});iosAdhanSelection=selection}
+ if(!enabled||!zone||!flags.some(Boolean)){bridge.postMessage({action:'schedule',events:[]});iosAdhanSelection=selection;save('shams-ios-schedule-key',selection);return}
+ if(selection!==iosAdhanSelection){bridge.postMessage({action:'schedule',events:[]});iosAdhanSelection=selection;save('shams-ios-schedule-key',selection)}
  const today=placeToday();
  const last=new Date(today.getFullYear(),today.getMonth(),today.getDate()+10,12);
  const months=[today,last].filter((date,i)=>i===0||date.getMonth()!==today.getMonth());
@@ -55,7 +56,7 @@ function initializeIOSAdhan(){
   syncIOSAdhan();
   if(on)allow();
  };
- const notice=setNotice;setNotice=(k,v)=>{notice(k,v);syncIOSAdhan()};
+ setNotice=(k,v)=>{settings[k]=v;save('nur-settings',settings);syncIOSAdhan()};
  const loader=loadTimes;loadTimes=(...args)=>{const result=loader(...args);syncIOSAdhan();return result};
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncIOSAdhan()});
  syncIOSAdhan();

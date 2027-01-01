@@ -20,7 +20,14 @@ const recitations={
  salamJ:['Salam','السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ','Əssələmu aleykum və rahmətullahi və bərakətuh.','Sizə salam, Allahın rəhməti və bərəkəti olsun.']
 };
 function guideState(){const s=read('nur-guide',{school:'hanafi',prayer:0,step:0});s.school=s.school==='jafari'?'jafari':'hanafi';s.prayer=Number.isInteger(s.prayer)&&s.prayer>=0&&s.prayer<5?s.prayer:0;return s}
-function setGuide(k,v){let s=guideState();s[k]=k==='prayer'?Number(v):v;s.step=0;save('nur-guide',s);render()}
+function setGuide(k,v){let s=guideState();s[k]=k==='prayer'?Number(v):v;
+ if(k==='school'){
+  const c=prayerCalculation(),shia=[0,7].includes(c.method);
+  const method=v==='jafari'?(shia?c.method:0):(shia?13:c.method);
+  save('basira-calculation',{method,school:v==='jafari'?0:1});
+  syncNativeAdhan(); loadTimes();
+ }
+ s.step=0;save('nur-guide',s);render()}
 function guideSteps(s){const j=s.school==='jafari',count=guidePrayers[s.prayer][1],steps=[];const add=(r,title,body,pose,rec=[],tag='')=>steps.push({r,title,body,pose,rec,tag});
  add(0,'Hazırlıq və niyyət',`${guidePrayers[s.prayer][0]} namazının ${count} rükət fərzini Allah üçün qılmağa ürəkdən niyyət edin. Dəstəmazlı, təmiz və örtülü halda, vaxt daxil olduqdan sonra qibləyə yönəlin. Niyyəti dillə demək şərt deyil.`,'stand');
  add(1,'Başlanğıc təkbiri',j?'Ayaq üstə, bədən sakit ikən təkbiri deyin. Sonra əlləri yanlarda sərbəst saxlayın.':'Təkbir deyərək əlləri qaldırın, sonra sağ əli solun üstünə qoyun. Kişilər əlləri göbək altında, qadınlar sinə üzərində bağlayırlar.','takbir',['takbir']);

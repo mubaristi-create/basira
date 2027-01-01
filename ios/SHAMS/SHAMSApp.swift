@@ -1,5 +1,6 @@
 import SwiftUI
 import WebKit
+import CoreLocation
 import UserNotifications
 
 @main struct SHAMSApp: App {
@@ -38,6 +39,8 @@ struct ShamsWebView: UIViewRepresentable {
         configuration.userContentController.addUserScript(freeEdition)
         configuration.userContentController.add(context.coordinator.adhan, name: "shamsAdhan")
         configuration.userContentController.add(context.coordinator, name: "shamsAds")
+        configuration.userContentController.add(context.coordinator, name: "shamsCompass")
+        UNUserNotificationCenter.current().delegate = context.coordinator.adhan
         #if DEBUG && targetEnvironment(simulator)
         if ProcessInfo.processInfo.arguments.contains("--shams-store-screenshot") {
             let preview = "localStorage.setItem('basira-onboarding','{\"complete\":true}');localStorage.setItem('nur-started','true');localStorage.setItem('basira-language','\"en\"');"
@@ -47,7 +50,7 @@ struct ShamsWebView: UIViewRepresentable {
         }
         #endif
         let web = WKWebView(frame: .zero, configuration: configuration)
-        web.customUserAgent = "SHAMS-iOS/1.9.1 (+https://mubaristi-create.github.io/basira/)"
+        web.customUserAgent = "SHAMS-iOS/1.9.2 (+https://mubaristi-create.github.io/basira/)"
         web.navigationDelegate = context.coordinator
         web.isOpaque = false
         web.backgroundColor = .black
@@ -59,11 +62,59 @@ struct ShamsWebView: UIViewRepresentable {
     static func dismantleUIView(_ view: WKWebView, coordinator: Coordinator) {
         view.configuration.userContentController.removeScriptMessageHandler(forName: "shamsAdhan")
         view.configuration.userContentController.removeScriptMessageHandler(forName: "shamsAds")
+        view.configuration.userContentController.removeScriptMessageHandler(forName: "shamsCompass")
+        coordinator.stopHeading()
     }
-    @MainActor final class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
+    @MainActor final class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler, CLLocationManagerDelegate {
+        private let location = CLLocationManager()
+        private weak var compassView: WKWebView?
+        func stopHeading() {
+            location.stopUpdatingHeading()
+            location.stopUpdatingLocation()
+            compassView = nil
+        }
+        private func orient() {
+            switch compassView?.window?.windowScene?.interfaceOrientation {
+            case .landscapeLeft: location.headingOrientation = .landscapeRight
+            case .landscapeRight: location.headingOrientation = .landscapeLeft
+            case .portraitUpsideDown: location.headingOrientation = .portraitUpsideDown
+            default: location.headingOrientation = .portrait
+            }
+        }
+        func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+            guard compassView != nil else { return }
+            if [.authorizedAlways, .authorizedWhenInUse].contains(manager.authorizationStatus) {
+                manager.desiredAccuracy = kCLLocationAccuracyKilometer
+                manager.startUpdatingLocation()
+            }
+        }
+        func locationManager(_ manager: CLLocationManager, didUpdateHeading h: CLHeading) {
+            guard let view = compassView, view.url?.isFileURL == true else { stopHeading(); return }
+            orient()
+            let degrees = h.trueHeading >= 0 ? h.trueHeading : h.magneticHeading
+            guard degrees.isFinite, degrees >= 0 else { return }
+            let accuracy = h.headingAccuracy < 0 || h.headingAccuracy > 25 ? 0 : 3
+            view.evaluateJavaScript("window.setCompassHeading?.(\(degrees),\(accuracy))", completionHandler: nil)
+        }
+        func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+            manager.stopUpdatingLocation()
+        }
         let ads: ShamsAds
         init(ads: ShamsAds) { self.ads = ads }
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+            if message.name == "shamsCompass" {
+                guard message.frameInfo.isMainFrame, message.frameInfo.request.url?.isFileURL == true else { return }
+                stopHeading()
+                guard message.body as? String == "start", CLLocationManager.headingAvailable() else { return }
+                compassView = message.webView
+                location.delegate = self
+                location.headingFilter = 1
+                orient()
+                if location.authorizationStatus == .notDetermined { location.requestWhenInUseAuthorization() }
+                locationManagerDidChangeAuthorization(location)
+                location.startUpdatingHeading()
+                return
+            }
             guard message.name == "shamsAds", message.frameInfo.isMainFrame,
                   message.frameInfo.request.url?.isFileURL == true,
                   let route = message.body as? String else { return }
@@ -78,7 +129,12 @@ struct ShamsWebView: UIViewRepresentable {
     }
 }
 
-@MainActor final class AdhanNotifications: NSObject, WKScriptMessageHandler {
+@MainActor final class AdhanNotifications: NSObject, WKScriptMessageHandler, UNUserNotificationCenterDelegate {
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        completionHandler([.banner, .sound])
+    }
     private let center = UNUserNotificationCenter.current()
     private var task: Task<Void, Never>?
     private var revision = 0
@@ -116,7 +172,7 @@ struct ShamsWebView: UIViewRepresentable {
                 components.timeZone = calendar.timeZone
                 let content = UNMutableNotificationContent()
                 content.title = title
-                content.sound = .default
+                content.sound = UNNotificationSound(named: UNNotificationSoundName("adhan.wav"))
                 let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
                 try? await center.add(UNNotificationRequest(identifier: prefix + id, content: content, trigger: trigger))
             }

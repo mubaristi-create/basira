@@ -1,8 +1,6 @@
-# Current adhan — v1.4
-
-The selected audio is the file supplied by the project owner as videoplayback.weba. It is copied byte-for-byte to adhan-user.webm (SHA-256 a03a69d92fad31afe13a3f9f2bba70d5db325dd60f88547648ce9cf04de51fbb). No performer or reuse licence was supplied, so no attribution or licence is invented. The owner must retain the necessary distribution rights.
-
-The following credit applies only to the previous, unused recording retained in this source directory.
+# SHAMS mobile recordings
+The mobile packages exclude adhan-user.webm. iOS notifications use the first 17.5 seconds of Andrewler’s recording converted to mono PCM WAV, under CC BY-SA 4.0. The full MP3 is available in the app.
+Quran recitation streams are Aaqib Azeez’s Murattal recordings from https://commons.wikimedia.org/wiki/Category:Recitations_of_the_Qur%27an_by_Aaqib_Azeez (CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/).
 
 # Azan recording
 

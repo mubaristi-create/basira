@@ -31,7 +31,7 @@ final class ShamsAds: NSObject, ObservableObject, BannerViewDelegate {
     }
 
     func update(route: String) {
-        permittedRoute = route == "more"
+        permittedRoute = ["home","more","themes"].contains(route)
         if permittedRoute { prepareIfNeeded() } else { clearBanner() }
     }
 

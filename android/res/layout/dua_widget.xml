@@ -1,0 +1,5 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/dua_root" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="18dp" android:gravity="center" android:background="@drawable/dua_widget_bg">
+  <TextView android:id="@+id/dua_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="SHAMS" android:textColor="#F8F4E9" android:textSize="15sp" android:textStyle="bold" android:gravity="center" android:maxLines="1" android:ellipsize="end"/>
+  <TextView android:id="@+id/dua_text" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="8dp" android:textColor="#F8F4E9" android:textSize="16sp" android:gravity="center" android:maxLines="7" android:ellipsize="end" android:textDirection="firstStrong"/>
+  <ImageView android:layout_width="80dp" android:layout_height="16dp" android:src="@drawable/shams_wordmark" android:tint="#D4B769" android:scaleType="fitCenter" android:contentDescription="SHAMS" android:layout_marginTop="6dp"/>
+</LinearLayout>
